@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 START = '<!-- essay-audio:start -->'
 END = '<!-- essay-audio:end -->'
 ANCHOR = '<div data-essay-authored-content="true">'
-SCRIPT = '<script defer src="/assets/essay-audio.js"></script>'
+SCRIPT = '<script defer src="/assets/essay-audio.js?v=20261204-audio10"></script>'
 MIME_TYPES = {'.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav'}
 
 
@@ -83,7 +83,7 @@ def validate_entry(entry, page):
         raise ValueError(f'{slug}: narration script has changed since audio review')
     original = page.read_text()
     clean = re.sub(re.escape(START) + r'.*?' + re.escape(END), '', original, flags=re.S)
-    clean = clean.replace(SCRIPT, '')
+    clean = re.sub(r'<script\b[^>]*\bsrc=[\"\']/assets/essay-audio\.js(?:\?[^\"\']*)?[\"\'][^>]*>\s*</script>', '', clean)
     if clean.count(ANCHOR) != 1:
         raise ValueError(f'{slug}: expected exactly one authored-content container')
     authored_html = clean.split(ANCHOR, 1)[1].split('</article>', 1)[0]

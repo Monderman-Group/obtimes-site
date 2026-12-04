@@ -806,6 +806,13 @@
     button.setAttribute('aria-label', playing ? 'Pause' : 'Play');
   }
 
+  function skipAudio(seconds) {
+    if (audio.readyState === 0 || audio.error || !Number.isFinite(audio.duration) || audio.duration <= 0 || !Number.isFinite(audio.currentTime)) return;
+    audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + seconds));
+    updateAudioTimeline();
+    saveAudioProgress(true);
+  }
+
   async function setAudioItem(item, autoplay = false) {
     if (!item?.audio) { announce('This essay does not have an audio edition.'); return; }
     const same = state.audioItem?.id === item.id;
@@ -823,6 +830,7 @@
       audio.playbackRate = speed;
       select('[data-audio-speed]').value = String(speed);
       audio.load();
+      updateAudioTimeline();
       audio.addEventListener('loadedmetadata', () => {
         if (stored?.currentTime > 1 && stored.currentTime < audio.duration - 4) audio.currentTime = stored.currentTime;
         select('[data-audio-duration]').textContent = formatTime(audio.duration);
@@ -849,6 +857,9 @@
 
   function updateAudioTimeline() {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const skipDisabled = audio.readyState === 0 || duration <= 0 || Boolean(audio.error);
+    select('[data-audio-back]').disabled = skipDisabled;
+    select('[data-audio-forward]').disabled = skipDisabled;
     select('[data-audio-current]').textContent = formatTime(audio.currentTime);
     select('[data-audio-duration]').textContent = formatTime(duration);
     const seek = select('[data-audio-seek]');
@@ -926,7 +937,7 @@
     if (nativeApp) return;
     if (!('serviceWorker' in navigator)) return;
     try {
-      const workerURL = new URL('app-service-worker.js?v=20261121d', rootURL);
+      const workerURL = new URL('app-service-worker.js?v=20261204-audio10', rootURL);
       const registration = await navigator.serviceWorker.register(workerURL, {scope: new URL('app/', rootURL).pathname});
       state.serviceWorker = registration;
       registration.addEventListener('updatefound', () => {
@@ -1067,20 +1078,21 @@
       try { audio.paused ? await audio.play() : audio.pause(); }
       catch (_) { announce('The audio edition could not begin. Check your connection and try again.'); }
     });
-    select('[data-audio-back]').addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime - 15); });
-    select('[data-audio-forward]').addEventListener('click', () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15); });
+    select('[data-audio-back]').addEventListener('click', () => skipAudio(-10));
+    select('[data-audio-forward]').addEventListener('click', () => skipAudio(10));
     select('[data-audio-seek]').addEventListener('input', event => { if (audio.duration) audio.currentTime = audio.duration * (Number(event.target.value) / 100); });
     select('[data-audio-speed]').addEventListener('change', event => { audio.playbackRate = Number(event.target.value); saveAudioProgress(true); });
     ['play', 'pause', 'ended'].forEach(name => audio.addEventListener(name, () => { playerButtonIcon(); saveAudioProgress(true); }));
     audio.addEventListener('timeupdate', updateAudioTimeline);
     audio.addEventListener('durationchange', updateAudioTimeline);
-    audio.addEventListener('error', () => announce('The audio edition could not be loaded.'));
+    audio.addEventListener('emptied', updateAudioTimeline);
+    audio.addEventListener('error', () => { updateAudioTimeline(); announce('The audio edition could not be loaded.'); });
 
     if ('mediaSession' in navigator) {
       navigator.mediaSession.setActionHandler('play', () => audio.play());
       navigator.mediaSession.setActionHandler('pause', () => audio.pause());
-      navigator.mediaSession.setActionHandler('seekbackward', details => { audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 15)); });
-      navigator.mediaSession.setActionHandler('seekforward', details => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + (details.seekOffset || 15)); });
+      navigator.mediaSession.setActionHandler('seekbackward', () => skipAudio(-10));
+      navigator.mediaSession.setActionHandler('seekforward', () => skipAudio(10));
       navigator.mediaSession.setActionHandler('seekto', details => { if (details.seekTime != null) audio.currentTime = details.seekTime; });
     }
 

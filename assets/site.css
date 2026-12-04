@@ -27,6 +27,11 @@
 .essay-audio-player{padding-top:8px}
 .essay-audio audio{display:block;width:100%;min-width:0;height:44px}
 .essay-audio audio::-webkit-media-controls-panel{background:var(--paper)}
+.essay-audio-skips{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.essay-audio-skip{display:inline-flex;align-items:center;justify-content:center;min-width:100px;min-height:44px;padding:8px 12px;border:1px solid #a1aa98;border-radius:0;background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.35;touch-action:manipulation}
+.essay-audio-skip:hover:not(:disabled){border-color:#7d867a;background:var(--cover)}
+.essay-audio-skip:focus-visible{outline:2px solid #968500;outline-offset:3px}
+.essay-audio-skip:disabled{opacity:.45;cursor:default}
 .essay-audio-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;line-height:1.5;color:var(--muted)}
 .essay-audio-options select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid #a1aa98;border-radius:0;min-height:36px;padding:5px 26px 5px 8px}
 .essay-audio-options select:focus-visible{outline:2px solid #968500;outline-offset:3px}
